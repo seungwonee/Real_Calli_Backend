@@ -6,4 +6,6 @@ import com.smhrd.web.entity.DownloadEntity;
 
 public interface DownloadRepository extends JpaRepository<DownloadEntity, Integer> {
 
+	DownloadEntity findByUser_UserId(Integer userid);
+
 }

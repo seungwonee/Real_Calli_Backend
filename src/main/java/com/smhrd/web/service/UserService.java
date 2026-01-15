@@ -1,13 +1,22 @@
 package com.smhrd.web.service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.smhrd.web.dto.ReviewRequestDto;
+import com.smhrd.web.dto.ReviewResponseDto;
 import com.smhrd.web.dto.UpdateDto;
 import com.smhrd.web.dto.UserRequestDto;
+import com.smhrd.web.entity.DownloadEntity;
+import com.smhrd.web.entity.ReviewEntity;
 import com.smhrd.web.entity.UserEntity;
+import com.smhrd.web.repository.DownloadRepository;
+import com.smhrd.web.repository.ReviewRepository;
 import com.smhrd.web.repository.UserRepository;
-
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,6 +26,8 @@ public class UserService {
 
 	private final PasswordEncoder encoder;
 	private final UserRepository repo;
+	private final ReviewRepository reviewRepository;
+	private final DownloadRepository downloadRepository;
 	
 	
 	public int join(UserRequestDto dto) {  // 회원가입
@@ -69,7 +80,63 @@ public class UserService {
 		}
 		
 	}
+	
+    @Transactional(readOnly = true)
+    public List<ReviewResponseDto> showreview() {  // 리뷰목록 불러오기
 
+        // ✅ 1) DB에서 리뷰 엔티티 목록을 가져온다
+        List<ReviewEntity> reviewEntities = reviewRepository.findAll();
+
+        // ✅ 2) 화면에 필요한 DTO 리스트를 만든다
+        List<ReviewResponseDto> result = new ArrayList<>();
+
+        // ✅ 3) for문으로 하나씩 DTO로 변환해서 담는다 (람다 X)
+        for (int i = 0; i < reviewEntities.size(); i++) {
+            ReviewEntity r = reviewEntities.get(i);
+
+            ReviewResponseDto dto = ReviewResponseDto.builder()
+                    .reviewId(r.getReviewId())
+                    .maskedUserName(maskName(r.getUser().getUserName()))
+                    .rating(r.getReviewRating())
+                    .content(r.getReviewContent())
+                    .reviewAt(r.getReviewAt())
+                    .build();
+
+            result.add(dto);
+        }
+
+        // ✅ 4) DTO 리스트 반환
+        return result;
+    }
+
+    private String maskName(String name) { // 마스킹 메서드
+        if (name == null || name.isBlank()) return "익명";
+        if (name.length() == 1) return name;
+        if (name.length() == 2) return name.charAt(0) + "*";
+        return "" + name.charAt(0) + "*" + name.charAt(name.length() - 1);
+    }
+    @Transactional
+	public void write(Integer userid, ReviewRequestDto dto) {
+		
+		DownloadEntity downloadEntity=downloadRepository.findById(dto.getDownloadid())
+										.orElseThrow(()-> new IllegalArgumentException("다운로드 내역이 존재하지 않습니다."));
+		Integer downloder = downloadEntity.getUser().getUserId();
+		if(!downloder.equals(userid)) {
+			throw new IllegalArgumentException("본인이 다운로드한 사진만 리뷰를 작성할 수 있습니다.");
+		}
+		boolean exist = reviewRepository.existsByDownload_DownloadId(downloadEntity.getDownloadId());
+		if(exist) {
+			throw new IllegalArgumentException("한건의 이미지에 한번만 리뷰할 수 있습니다");
+		}
+		ReviewEntity reviewEntity = ReviewEntity.builder()
+					   .user(downloadEntity.getUser())
+					   .calli(downloadEntity.getImage())
+					   .download(downloadEntity)
+					   .reviewContent(dto.getContent())
+					   .reviewRating(dto.getRating())
+					   .build();
+		reviewRepository.save(reviewEntity);
+ 	    }
 	public boolean chkid(String loginId) {
 		boolean chkid =repo.existsByLoginId(loginId);
 		return chkid;
@@ -79,5 +146,7 @@ public class UserService {
 		UserEntity user = repo.findById(userId).orElseThrow(()-> new IllegalArgumentException("회원 정보를 찾을 수 없습니다"));
 		return user;
 	}
+
+	
 
 }

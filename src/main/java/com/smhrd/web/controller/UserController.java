@@ -1,18 +1,19 @@
 package com.smhrd.web.controller;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smhrd.web.dto.ReviewRequestDto;
+import com.smhrd.web.dto.ReviewResponseDto;
 import com.smhrd.web.dto.UpdateDto;
 import com.smhrd.web.dto.UserRequestDto;
 import com.smhrd.web.dto.oauth.UserPrincipalDetails;
@@ -101,4 +102,18 @@ import jakarta.validation.Valid;
             
     }
 	
+	@GetMapping("/review/show") // 리뷰 목록 보여주기
+	public List<ReviewResponseDto> showreview(){
+		List<ReviewResponseDto> list = service.showreview();
+		return list;
+	}
+	
+	@PostMapping("/review/write")
+	public ResponseEntity<?> writereview(@AuthenticationPrincipal UserPrincipalDetails user,
+										@Valid@RequestBody ReviewRequestDto dto){
+		Integer userid = user.getEntity().getUserId();
+		service.write(userid,dto);
+		
+		return ResponseEntity.ok(Map.of("msg","리뷰가 등록되었습니다"));
+	}
 }

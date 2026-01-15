@@ -65,21 +65,23 @@ public class ImageAccessService {
     	
     }
     @Transactional
-    public PreviewResponseDto  download(Integer userId, Integer calliId) {
-    	ImageGenEntity img = imageRepository.findByCalliIdAndUser_UserId(calliId, userId)
+    public PreviewResponseDto download(Integer userId, Integer calliId) {
+    	ImageGenEntity img = imageRepository.findByCalliIdAndUser_UserId(calliId, userId) // 해당 유저가 생성한 이미지가 있는가?
     							.orElseThrow(()-> new IllegalArgumentException("이미지를 찾을 수 없습니다."));
     	
-    	if(img.getStatus() != ImageStatus.SUCCESS || img.getCalliPath()==null) {
+    	if(img.getStatus() != ImageStatus.SUCCESS || img.getCalliPath()==null) {  // 이미지가 생성되지 않았을때
     		throw new IllegalStateException("이미지가 아직 준비되지 않았습니다.");
     	}
-    	creditService.minus(userId, MinusAction.DOWNLOAD, calliId);
+    	creditService.minus(userId, MinusAction.DOWNLOAD, calliId);  // 다운로드 비용 차감 -20 크레딧
     	
     	UserEntity userEntity = userRepository.findById(userId)
     							.orElseThrow(()-> new IllegalArgumentException("회원을 찾을 수 없습니다"));
-    	DownloadEntity downloadEntity= DownloadEntity.builder()
+    	
+    	DownloadEntity downloadEntity= DownloadEntity.builder()  // 다운로드테이블에 fk 두개 저장
     									.user(userEntity)
     					    			.image(img).build();
     	downloadRepository.save(downloadEntity);
+    	
     	String key= extractkey(img.getCalliPath());
     	int expiresSec = 60;
     	GetObjectRequest getObjectRequest = GetObjectRequest.builder()

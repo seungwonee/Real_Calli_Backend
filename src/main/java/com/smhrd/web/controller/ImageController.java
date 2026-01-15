@@ -1,7 +1,11 @@
 package com.smhrd.web.controller;
 
+import java.util.Map;
+
+import org.apache.ibatis.annotations.Delete;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,6 +46,32 @@ public class ImageController {
 		Integer userId = user.getEntity().getUserId();
 		PreviewResponseDto responseDto = accessService.download(userId, calliId);
 		return ResponseEntity.ok(responseDto);
-		
 	}
+	
+	@GetMapping("/wishlist")  // 위시리스트 조회
+	public ResponseEntity<?> showwish(@AuthenticationPrincipal UserPrincipalDetails user){
+		Integer userid = user.getEntity().getUserId();
+		
+		return ResponseEntity.ok(imageService.showwish(userid));	
+	}
+	
+	@PostMapping("/{callid}")
+	public ResponseEntity<?> addwish(@AuthenticationPrincipal UserPrincipalDetails user,
+									@PathVariable Integer callid){
+		Integer userid = user.getEntity().getUserId();
+		imageService.addwish(userid,callid);
+		
+		return ResponseEntity.ok(Map.of("msg","위시리스트에 추가되었습니다"));		
+	}
+	
+	@DeleteMapping("/{callid}")
+	public ResponseEntity<?> removewish(@AuthenticationPrincipal UserPrincipalDetails user,
+										@PathVariable Integer callid){
+		Integer userid = user.getEntity().getUserId();
+		imageService.removewish(userid,callid);
+		
+		return ResponseEntity.ok(Map.of("msg","삭제가 완료되었습니다"));		
+	}
+	
+	
 }

@@ -39,6 +39,7 @@ public class SecConfiugre {
 		http.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/user/**",  "/oauth2/**",
 						  "/login/oauth2/**","/logout").permitAll()
+				.requestMatchers("/admin/**").hasRole("ADMIN")
 				.anyRequest().authenticated());
 				
 

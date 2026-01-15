@@ -50,7 +50,7 @@ public class CreditService {
 	@Transactional
 	public String minus(Integer userid,MinusAction action, Integer refId) {
 
-		UserEntity user=userRepository.findByUserIdForUpdate(userid);
+		UserEntity user= userRepository.findByUserIdForUpdate(userid);
 		if(user==null) { // 해당유저를 찾을 수 없을때
 			throw new IllegalArgumentException("회원을 찾을 수 없습니다.");
 		}
@@ -66,11 +66,10 @@ public class CreditService {
                     .type(CreditType.MINUS)
                     .description("무료토큰 사용(이미지 생성)")
                     .payType(MinusAction.PayType.FREE_TOKEN)
-                    .refId(refId)
-                    .refunded(false)
+                    .refId(refId) // calliId를 물고있을 id 이미지 생성 <-> 환불 이미지
+                    .refunded(false) // 환불이되었는가?
                     .build());
-
-
+           
             return action.description();
         }
         // 프리토큰이 없을때
@@ -117,9 +116,9 @@ public class CreditService {
                        .refunded(false)
                        .build());
         }else { // 크레딧을 사용했을 경우 
-        	int refundamount = Math.abs(minusLog.getAmount());
-        	user.setBalance(user.getBalance()+refundamount);
-        	creditRepository.save(CreditEntity.builder()
+        	int refundamount = Math.abs(minusLog.getAmount());  // 절대값으로 가져와서
+        	user.setBalance(user.getBalance()+refundamount); // 더해주기 
+        	creditRepository.save(CreditEntity.builder()  // 환불완료 저장
         						.user(user)
         						.amount(refundamount)
         						.type(CreditType.PLUS)
