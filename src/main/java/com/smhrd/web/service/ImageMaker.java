@@ -1,40 +1,95 @@
 package com.smhrd.web.service;
 
+import java.util.Base64;
+import java.net.InetAddress;
+
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-
-import com.smhrd.web.dto.ImageRequestDto;
-import com.smhrd.web.entity.ImageGenEntity;
-import com.smhrd.web.repository.ImageRepository;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.smhrd.web.config.CalligraphyAiClient;
+import com.smhrd.web.config.S3Uploader;
+import com.smhrd.web.dto.ImageRequestDto;
+import com.smhrd.web.dto.GenerateRequestDto;
+import com.smhrd.web.dto.GenerateResponseDto;
+import com.smhrd.web.entity.ImageGenEntity;
+import com.smhrd.web.enumm.ImageStatus;
+import com.smhrd.web.repository.ImageRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ImageMaker {  // 진짜 이미지 생성을 담당
-	
-	private final ImageRepository imageRepository;
-	
-	@Async
-	public void generateAsync(Integer calliid, Integer userid, ImageRequestDto imagedto) {
-		  
-		// 모델 넣을
-		
-		
-		
-		
-	}
-	@Transactional   // 엔티티 변경감지(Dirty Checking)로 status/path 변경 내용을 커밋 시 DB에 반영
-	public void sucimage(Integer callid, String path) { 
-		ImageGenEntity genEntity =  imageRepository.findById(callid)  // 
-										.orElseThrow(() -> new IllegalArgumentException("해당 이미지를 찾을 수 없습니다"));
-		genEntity.makesuc(path); // 이미지가 생성이 됐다면 경로 저장
-	}
-	@Transactional  // 실패시 DB저장
-	public void failimage(Integer callid,String path) {
-		ImageGenEntity genEntity = imageRepository.findById(callid)
-									.orElseThrow(()-> new IllegalArgumentException("해당 이미지를 찾을 수 없습니다."));
-		genEntity.makefail("이미지 생성 실패");  // 이미지 생성 실패
-	}
+public class ImageMaker {
+
+    private final ImageRepository imageRepository;
+    private final CalligraphyAiClient aiClient;
+    private final S3Uploader s3Uploader; // Spring Bean으로 DI
+
+    @Async
+    public void generateAsync(Integer calliid, Integer userid, ImageRequestDto imagedto) {
+        try {
+            // 1️⃣ FastAPI 요청 DTO 생성
+            GenerateRequestDto aiRequest = GenerateRequestDto.builder()
+                    .prompt(imagedto.getTextPrompt())
+                    .stylePrompt(imagedto.getStylePrompt())
+                    .bgPrompt(imagedto.getBgPrompt())
+                    .width(imagedto.getSize())
+                    .height(imagedto.getSize())
+                    .seed(null)
+                    .build();
+
+            System.out.println("java os=" + System.getProperty("os.name"));
+            System.out.println("hostname=" + InetAddress.getLocalHost().getHostName());
+            System.out.println("FastAPI 호출 전");
+
+            // 2️⃣ FastAPI 호출
+            GenerateResponseDto response = aiClient.generate(aiRequest);
+            System.out.println("FastAPI 호출 후");
+
+            // 3️⃣ Base64 → byte[]
+            byte[] imageBytes = Base64.getDecoder().decode(response.getImageBase64());
+
+            // 4️⃣ S3 업로드
+            String imagePath = s3Uploader.upload(imageBytes, "calligraphy/" + calliid + ".png");
+
+            // 5️⃣ 성공 처리
+            sucimage(calliid, imagePath);
+
+        } catch (Exception e) {
+            // 6️⃣ 실패 처리
+            System.out.println("이미지 생성 실패: " + e.getClass().getName() + " / " + e.getMessage());
+            e.printStackTrace();
+            failimage(calliid, e.getMessage());
+        }
+    }
+
+    // ===============================
+    // 성공 시 DB 반영
+    // ===============================
+    @Transactional
+    public void sucimage(Integer callid, String path) {
+        ImageGenEntity genEntity = imageRepository.findById(callid)
+                .orElseThrow(() -> new IllegalArgumentException("해당 이미지를 찾을 수 없습니다"));
+
+        genEntity.setCalliPath(path);
+        genEntity.setStatus(ImageStatus.SUCCESS);
+        imageRepository.save(genEntity);
+
+        System.out.println("이미지 성공 저장: " + path);
+    }
+
+    // ===============================
+    // 실패 시 DB 반영
+    // ===============================
+    @Transactional
+    public void failimage(Integer callid, String reason) {
+        ImageGenEntity genEntity = imageRepository.findById(callid)
+                .orElseThrow(() -> new IllegalArgumentException("해당 이미지를 찾을 수 없습니다"));
+
+        genEntity.makefail(reason);
+        imageRepository.save(genEntity);
+
+        System.out.println("이미지 실패 저장: " + reason);
+    }
 }

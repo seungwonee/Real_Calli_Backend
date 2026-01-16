@@ -58,6 +58,7 @@ public class ImageService {
 	    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
+            	System.out.println("gen전");
                 imageMaker.generateAsync(calliId, userid, imagedto);
             }
         });

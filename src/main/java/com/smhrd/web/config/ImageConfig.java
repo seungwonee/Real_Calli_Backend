@@ -26,7 +26,7 @@ public class ImageConfig {
 	
 	@Value("${ncp.end-Point}")
 	private String endPoint;
-	
+
 	@Bean
 	public S3Client s3client() {
 		return S3Client.builder()

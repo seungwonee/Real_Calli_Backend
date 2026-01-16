@@ -20,12 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(
-		  name = "wishlist",
-		  uniqueConstraints = {
-		    @UniqueConstraint(name="uk_wishlist_user_calli", columnNames={"user_id","calli_id"})
-		  }
-		)
+@Table(name = "wishlist")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

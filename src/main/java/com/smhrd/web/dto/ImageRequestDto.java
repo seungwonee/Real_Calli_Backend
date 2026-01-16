@@ -2,9 +2,11 @@ package com.smhrd.web.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 import lombok.Data;
 
 @Data
+@Builder
 public class ImageRequestDto {
 	
 	@NotBlank(message = "프롬프트를 입력해주세요")

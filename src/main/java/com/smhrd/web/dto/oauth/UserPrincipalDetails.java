@@ -4,7 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import org.jspecify.annotations.Nullable;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,7 +13,6 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import com.smhrd.web.entity.UserEntity;
 
 import lombok.Data;
-import lombok.RequiredArgsConstructor;
 
 
 @Data
@@ -57,6 +56,30 @@ public class UserPrincipalDetails implements UserDetails,OAuth2User{
 	public Map<String, Object> getAttributes() {
 		// TODO Auto-generated method stub
 		return attributes == null? Map.of() : attributes;
+	}
+
+	@Override
+	public boolean isAccountNonExpired() {
+		// TODO Auto-generated method stub
+		return true;
+	}
+
+	@Override
+	public boolean isAccountNonLocked() {
+		// TODO Auto-generated method stub
+		return true;
+	}
+
+	@Override
+	public boolean isCredentialsNonExpired() {
+		// TODO Auto-generated method stub
+		return true;
+	}
+
+	@Override
+	public boolean isEnabled() {
+		// TODO Auto-generated method stub
+		return true;
 	}
 
 }

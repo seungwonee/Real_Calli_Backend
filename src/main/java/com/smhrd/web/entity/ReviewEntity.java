@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
 
-import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -20,15 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(
-		  name = "review",
-		  check = {
-		    @CheckConstraint(
-		      name = "chk_review_rating",
-		      constraint = "review_rating BETWEEN 1 AND 5"
-		    )
-		  }
-		)
+@Table(  name = "review")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
