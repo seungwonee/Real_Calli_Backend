@@ -1,8 +1,10 @@
 package com.smhrd.web.service;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -20,11 +22,18 @@ import com.smhrd.web.repository.UserRepository;
 import com.smhrd.web.repository.WishlistRepository;
 
 import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 @Service
 @RequiredArgsConstructor
 public class ImageService {
 
+	@Value("${ncp.bucket-name}")
+	private  String bucketName;
+	private final S3Presigner s3Presigner;
     private final WishlistRepository wishlistRepository;
 	private final CreditService creditService;
 	private final ImageRepository imageRepository;
@@ -32,7 +41,7 @@ public class ImageService {
 	private final ImageMaker imageMaker;
 
 	
-	@Transactional  // 이미지 생성세팅
+	@Transactional  // 이미지 생성
 	public Integer imagegen(Integer userid,ImageRequestDto imagedto) { 
 		// imagedto => prompt~ , size 
 		UserEntity userEntity = userRepository.findById(userid)  // 로그인했는지 체크
@@ -69,15 +78,20 @@ public class ImageService {
 	@Transactional(readOnly = true)  // 위시리스트 조회
 	public List<WishResponseDto> showwish(Integer userId){
 		List<WishlistEntity> wishlistEntity =wishlistRepository.findByUser_UserId(userId); // 위시리스트 사진 list형태로 받아옴
+		System.out.println("통과");
 		List<WishResponseDto> list = new ArrayList<>(); // 응답해줄 리스트
-		
-		for(int i=0; i<wishlistEntity.size(); i++) {  
-			WishlistEntity w = wishlistEntity.get(i);
+		int inspiresSec=600;
+		for(WishlistEntity w : wishlistEntity) {
+			String key = w.getCalli().getCalliPath();
+			if (key == null || key.isBlank()) continue;
 			WishResponseDto dto = WishResponseDto.builder()
 									.wishlistId(w.getWishlistId())
 									.calliId(w.getCalli().getCalliId())
-									.imgPath(w.getCalli().getCalliPath()).build();
-			list.add(dto); // 위시리스트 목록들 배열에 저장
+									.imgPath(key)
+									.imgUrl(presignUrl(key, inspiresSec))
+									.wishedAt(w.getWishedAt())
+									.build();
+			list.add(dto);
 		}
 		return list; // 배열을 리턴하여 프론트로 응답
 	}
@@ -110,7 +124,18 @@ public class ImageService {
 		wishlistRepository.deleteByUser_UserIdAndCalli_CalliId(userid,callid); // 삭제
 	}
 	
-	
+	public String presignUrl(String key, int expiresSec) {
+		GetObjectRequest objectRequest = GetObjectRequest.builder()
+										.bucket(bucketName)
+										.key(key)
+										.build();
+		GetObjectPresignRequest objectPresignRequest = GetObjectPresignRequest.builder()
+														.signatureDuration(Duration.ofSeconds(expiresSec))
+														.getObjectRequest(objectRequest).build();
+		
+		PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(objectPresignRequest);
+		return presigned.url().toString();
+	}
 	
 	
 }

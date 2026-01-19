@@ -2,6 +2,7 @@ package com.smhrd.web.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,7 +16,7 @@ import com.smhrd.web.service.CreditService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/credit")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class CreditController { // 아마 없어질 컨트롤러 
 	
@@ -31,22 +32,29 @@ public class CreditController { // 아마 없어질 컨트롤러
 		return ResponseEntity.ok("충전 완료");
 	}
 	
-	@PostMapping("/genminus") // 이미지 생성시 크레딧  차감
-	public ResponseEntity<String> genminus(@AuthenticationPrincipal UserPrincipalDetails user) {
-		Integer userid = user.getEntity().getUserId();
+	@GetMapping("/showpay")
+	public ResponseEntity<?> showpay(@AuthenticationPrincipal UserPrincipalDetails user){
+		Integer userId=user.getEntity().getUserId();
 		
-		String msg=creditService.minus(userid,MinusAction.GENERATE, userid);
-		
-		return ResponseEntity.ok("이미지 생성 성공");
+		return ResponseEntity.ok(creditService.showpay(userId));
+				
 	}
-	
-	@PostMapping("/downminus") // 이미지 다운로드시 크레딧 차감
-	public ResponseEntity<String> downminus(@AuthenticationPrincipal UserPrincipalDetails user){
-		Integer userid = user.getEntity().getUserId();
-		creditService.minus(userid,MinusAction.DOWNLOAD, userid);
-	
-		return ResponseEntity.ok("이미지 다운로드 완료");
-		
-	}
+//	@PostMapping("/genminus") // 이미지 생성시 크레딧  차감
+//	public ResponseEntity<String> genminus(@AuthenticationPrincipal UserPrincipalDetails user) {
+//		Integer userid = user.getEntity().getUserId();
+//		
+//		String msg=creditService.minus(userid,MinusAction.GENERATE, userid);
+//		
+//		return ResponseEntity.ok("이미지 생성 성공");
+//	}
+//	
+//	@PostMapping("/downminus") // 이미지 다운로드시 크레딧 차감
+//	public ResponseEntity<String> downminus(@AuthenticationPrincipal UserPrincipalDetails user){
+//		Integer userid = user.getEntity().getUserId();
+//		creditService.minus(userid,MinusAction.DOWNLOAD, userid);
+//	
+//		return ResponseEntity.ok("이미지 다운로드 완료");
+//		
+//	}
 	
 }

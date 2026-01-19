@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smhrd.web.dto.QuestionDto;
 import com.smhrd.web.dto.ReviewRequestDto;
 import com.smhrd.web.dto.ReviewResponseDto;
 import com.smhrd.web.dto.UpdateDto;
@@ -23,13 +24,24 @@ import com.smhrd.web.service.UserService;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/user")
+@RequestMapping("/api")
  class UserController {
 	
 	private final UserService service;
 	public UserController(UserService service) {
 		this.service=service;
 	}
+	@PostMapping("/chkpw")
+	public ResponseEntity<?> chkPw(@RequestBody Map<String,String> req,
+									@AuthenticationPrincipal UserPrincipalDetails user){
+		Integer userId = user.getEntity().getUserId();
+		String loginPw = req.get("loginPw");
+		System.out.println(loginPw);
+		boolean chk =service.chkpw(userId,loginPw);
+		if(!chk) { return ResponseEntity.badRequest().body(Map.of("msg","비밀번호가 일치하지 않습니다"));}
+		return ResponseEntity.ok("일치확인");
+	}
+	
 	@PostMapping("/checkid")
 	public ResponseEntity<?> checkId(@RequestBody Map<String,String> req){
 		
@@ -70,14 +82,13 @@ import jakarta.validation.Valid;
 	}
 	
 	@PostMapping("/updateme") // 회원정보수정
-	public ResponseEntity<?> updateme(@Valid @RequestBody UpdateDto dto, @AuthenticationPrincipal UserPrincipalDetails principal){
+	public ResponseEntity<?> updateme(@Valid @RequestBody UpdateDto dto, @AuthenticationPrincipal UserPrincipalDetails user){
 		
-		String loginId = principal.getUsername();
-		service.updateme(dto,loginId);
+		Integer userId = user.getEntity().getUserId();
+		service.updateme(dto,userId);
 		return ResponseEntity.ok("업데이트 완료");
 	}
 	
-
 	@GetMapping("/me")
     public ResponseEntity<?> me(@AuthenticationPrincipal UserPrincipalDetails auth) {
         // ✅ 로그인 안 된 경우
@@ -102,13 +113,13 @@ import jakarta.validation.Valid;
             
     }
 	
-	@GetMapping("/review/show") // 리뷰 목록 보여주기
+	@GetMapping("/review") // 리뷰 목록 보여주기
 	public List<ReviewResponseDto> showreview(){
 		List<ReviewResponseDto> list = service.showreview();
 		return list;
 	}
 	
-	@PostMapping("/review/write")
+	@PostMapping("/write")
 	public ResponseEntity<?> writereview(@AuthenticationPrincipal UserPrincipalDetails user,
 										@Valid@RequestBody ReviewRequestDto dto){
 		Integer userid = user.getEntity().getUserId();
@@ -116,4 +127,15 @@ import jakarta.validation.Valid;
 		
 		return ResponseEntity.ok(Map.of("msg","리뷰가 등록되었습니다"));
 	}
+	
+	@PostMapping("/question")  // 미완성
+	public ResponseEntity<?> qeustion(@AuthenticationPrincipal UserPrincipalDetails user,
+									@RequestBody QuestionDto dto){
+		Integer userId = user.getEntity().getUserId();
+		service.question(userId,dto);
+		return null;
+	}
+	
+
+
 }

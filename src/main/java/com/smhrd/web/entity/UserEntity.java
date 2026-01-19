@@ -80,7 +80,7 @@ public class UserEntity {
     
    
     private void applyDefaults() {
-        this.userRole = "USER";
+        this.userRole = "ROLE_USER";
         this.freeToken = 3;
         this.balance = 0;
     }

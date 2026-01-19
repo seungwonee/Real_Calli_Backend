@@ -7,6 +7,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smhrd.web.dto.CreditResponseDto;
+import com.smhrd.web.dto.QuestionDto;
 import com.smhrd.web.dto.ReviewRequestDto;
 import com.smhrd.web.dto.ReviewResponseDto;
 import com.smhrd.web.dto.UpdateDto;
@@ -59,20 +61,23 @@ public class UserService {
 		
 	}
 	@Transactional  // 트랜잭션 어노테이션이 있기때문에 save 명시안해도됌
-	public void updateme(UpdateDto dto,String loginId) {
-		
-		UserEntity user = repo.findByLoginId(loginId);  // 기존 정보 불러오기
+	public void updateme(UpdateDto dto,Integer userId) {
+		System.out.println(dto);
+		 UserEntity user=repo.findById(userId)
+				 		.orElseThrow(()-> new IllegalArgumentException("해당 유저를 찾을 수 없습니다"));
 		boolean change = false;
-		if(user==null) {
-			throw new IllegalArgumentException("해당 유저를 찾을 수 없습니다");  // 기존 회원이 아닐경우
-		}
-	
+		
 		if(dto.getUserEmail()!= null && !dto.getUserEmail().isBlank()) {  // 수정할 이메일값 비어있나 검증
 			user.setUserEmail(dto.getUserEmail());
 			change = true;
 		}
 		if(dto.getUserPhone()!= null && !dto.getUserPhone().isBlank()) {  // 수정할 폰넘버 비어있나 검증
 			user.setUserPhone(dto.getUserPhone());
+			change =true;
+		}
+		if(dto.getLoginPw()!=null && !dto.getLoginPw().isBlank()) {
+			user.setLoginPw(encoder.encode(dto.getLoginPw()));
+			
 			change =true;
 		}
 		if(!change) {  // 아무것도 입력 안했을 경우
@@ -141,11 +146,28 @@ public class UserService {
 		boolean chkid =repo.existsByLoginId(loginId);
 		return chkid;
 	}
-
+	
 	public UserEntity findme(Integer userId) {
 		UserEntity user = repo.findById(userId).orElseThrow(()-> new IllegalArgumentException("회원 정보를 찾을 수 없습니다"));
 		return user;
 	}
+
+	public void question(Integer userId, QuestionDto dto) {
+		
+	}
+	
+	@Transactional
+	public boolean chkpw(Integer userId,String loginPw) {
+		UserEntity entity =repo.findById(userId).orElseThrow(()-> new IllegalArgumentException("회원 정보를 찾을 수 없습니다"));
+		String pw = entity.getLoginPw();
+		if(encoder.matches(loginPw, pw)) {
+			return true;
+		};
+		return false;
+		
+	}
+
+
 
 	
 

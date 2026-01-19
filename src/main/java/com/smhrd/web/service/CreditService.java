@@ -1,8 +1,12 @@
 package com.smhrd.web.service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import com.smhrd.web.dto.CreditRequestDto;
+import com.smhrd.web.dto.CreditResponseDto;
 import com.smhrd.web.entity.CreditEntity;
 import com.smhrd.web.entity.UserEntity;
 import com.smhrd.web.enumm.CreditType;
@@ -38,7 +42,7 @@ public class CreditService {
                 .user(userEntity)
                 .amount(dto.getAmount())            // PLUS는 +
                 .type(CreditType.PLUS)
-                .description("크레딧 충전")
+                .description("토큰 충전")
                 .payType(MinusAction.PayType.BALANCE) // 충전은 사실 payType 의미 없지만 NOT NULL이라 BALANCE로 통일
                 .refId(null)
                 .refunded(false)
@@ -75,7 +79,7 @@ public class CreditService {
         // 프리토큰이 없을때
 		int cost = action.cost();
 		if(cost>user.getBalance()) {
-			throw new IllegalArgumentException(action.description()+ "실패 : 크레딧이 부족합니다");
+			throw new IllegalArgumentException(action.description()+ "실패 : 토큰이 부족합니다");
 		}
 		user.setBalance(user.getBalance()-cost);  // 잔액 - 생성 or 다운로드 차감량
 		creditRepository.save(CreditEntity.builder() // 기록 남기기
@@ -122,12 +126,30 @@ public class CreditService {
         						.user(user)
         						.amount(refundamount)
         						.type(CreditType.PLUS)
-        						.description("크레딧 환불(이미지 생성 실패)")
+        						.description("토큰 환불(이미지 생성 실패)")
         						.payType(MinusAction.PayType.BALANCE)
         						.refId(calliId)
         						.refunded(false).build());
         }
         minusLog.markRefunded();
+	}
+		public List<CreditResponseDto> showpay(Integer userId) {
+		
+	
+		List<CreditEntity> creditEntity =creditRepository.findAllByUser_UserIdOrderByCreatedAtDesc(userId);
+		
+		List<CreditResponseDto> list = new ArrayList<>();
+		for(int i=0; i<creditEntity.size(); i++) {
+			CreditResponseDto dto = new CreditResponseDto(creditEntity.get(i).getAmount(),creditEntity.get(i).getDescription(),creditEntity.get(i).getCreatedAt());
+			
+			list.add(dto);
+		}
+		return list;
+						
+		
+		
+		
+		
 	}
 	
 }

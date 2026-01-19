@@ -37,13 +37,13 @@ public class SecConfiugre {
 		
 		
 		http.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/user/**",  "/oauth2/**",
-						  "/login/oauth2/**","/logout").permitAll()
-				.requestMatchers("/admin/**").hasRole("ADMIN")
+				.requestMatchers("api/**",  "/oauth2/**",
+						  "/login/oauth2/**","api/logout").permitAll()
+				.requestMatchers("api/admin/**").hasRole("ADMIN")
 				.anyRequest().authenticated());
 				
 
-		http.formLogin(login -> login.loginProcessingUrl("/login")
+		http.formLogin(login -> login.loginProcessingUrl("/api/login")
 				.usernameParameter("loginId")
 				.passwordParameter("loginPw")
 				// ✅ 성공하면 200 OK로 응답
@@ -59,7 +59,7 @@ public class SecConfiugre {
 					  res.getWriter().write("{\"result\":\"fail\",\"msg\":\"아이디 또는 비밀번호가 올바르지 않습니다.\"}");
 				}));
 		http.logout(logout -> logout
-				.logoutUrl("/logout")
+				.logoutUrl("/api/logout")
 				.invalidateHttpSession(true)
 				.clearAuthentication(true)
 				.deleteCookies("JSESSIONID")

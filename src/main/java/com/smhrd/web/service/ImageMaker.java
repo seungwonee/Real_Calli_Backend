@@ -21,7 +21,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ImageMaker {
-
+	
+	private final CreditService creditService;
     private final ImageRepository imageRepository;
     private final CalligraphyAiClient aiClient;
     private final S3Uploader s3Uploader; // Spring Bean으로 DI
@@ -49,12 +50,12 @@ public class ImageMaker {
 
             // 3️⃣ Base64 → byte[]
             byte[] imageBytes = Base64.getDecoder().decode(response.getImageBase64());
-
+            String path = "calligraphy/" + calliid + ".png";
             // 4️⃣ S3 업로드
-            String imagePath = s3Uploader.upload(imageBytes, "calligraphy/" + calliid + ".png");
-
+            s3Uploader.upload(imageBytes, path);
+            
             // 5️⃣ 성공 처리
-            sucimage(calliid, imagePath);
+            sucimage(calliid, path);
 
         } catch (Exception e) {
             // 6️⃣ 실패 처리
@@ -72,9 +73,10 @@ public class ImageMaker {
         ImageGenEntity genEntity = imageRepository.findById(callid)
                 .orElseThrow(() -> new IllegalArgumentException("해당 이미지를 찾을 수 없습니다"));
 
-        genEntity.setCalliPath(path);
-        genEntity.setStatus(ImageStatus.SUCCESS);
+        genEntity.makesuc(path);
         imageRepository.save(genEntity);
+    
+        
 
         System.out.println("이미지 성공 저장: " + path);
     }
@@ -89,7 +91,8 @@ public class ImageMaker {
 
         genEntity.makefail(reason);
         imageRepository.save(genEntity);
-
+        Integer userId =genEntity.getUser().getUserId();
+        creditService.refund(userId, callid);
         System.out.println("이미지 실패 저장: " + reason);
     }
 }

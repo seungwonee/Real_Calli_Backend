@@ -10,5 +10,5 @@ public class UpdateDto {
 	private String userName;
 	@Email
 	private String userEmail;
-	private String userPhone;
+	private String userPhone;	
 }
